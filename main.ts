@@ -18,7 +18,7 @@ const { verifyAll } = require("./verify.js");
 const ROOT = __dirname;
 const SOURCE_GAME = path.join(ROOT, "game");
 const SOURCE_SCREENSHOTS = path.join(ROOT, "screenshots");
-const outputDir = path.resolve(process.env.OUTPUT_DIR || "/output");
+const outputDir = path.resolve(process.env.MAKEFUN_OUTPUT_DIR || process.env.OUTPUT_DIR || "/output");
 const destinationGame = path.join(outputDir, "game");
 const destinationScreenshots = path.join(outputDir, "screenshots");
 const dossierPath = path.join(outputDir, "dossier.json");
@@ -83,7 +83,7 @@ function describeFiles(outputDirectory, rootDirectory, group) {
   });
 }
 
-function main() {
+async function main() {
   if (path.resolve(outputDir) === path.resolve(ROOT)) {
     fail("OUTPUT_DIR must not be the source repository root.");
   }
@@ -214,7 +214,9 @@ function main() {
     }
   };
 
-  fs.writeFileSync(dossierPath, JSON.stringify(dossier, null, 2) + "\n", "utf8");
+  const { buildDossier } = await import("./vendor/makefun-game.ts");
+  const caps = { text_max_bytes: 163840, screenshots: { max: 4, max_bytes: 262144 }, game_max_files: 993, game_max_bytes: 50331648, game_path_max_bytes: 1000 };
+  fs.writeFileSync(dossierPath, buildDossier(outputDir, caps), "utf8");
 
   console.log("BotArena output written to " + outputDir);
   console.log("  game/        " + gameFiles.length + " files");
@@ -223,8 +225,4 @@ function main() {
   console.log("  verification " + verification.duelsChecked + " duels / " + verification.stepsChecked + " actions");
 }
 
-try {
-  main();
-} catch (error) {
-  fail(error && error.stack ? error.stack : String(error));
-}
+main().catch((error) => fail(error && error.stack ? error.stack : String(error)));
